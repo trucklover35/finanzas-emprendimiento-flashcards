@@ -163,10 +163,10 @@ const CARDS = [
   {img:"slide17.jpg", q:"Ingresos ¿___? bajos y egresos fijos altos", opts:["Fijos","Variables","Suficientes","Insuficientes"], a:"Variables", note:"Riesgo: pérdidas y falta de flujo en meses bajos."},
   {img:"slide18.jpg", q:"Ingresos variables altos y egresos fijos ¿___?", opts:["Altos","Suficientes","Insuficientes","Bajos"], a:"Bajos", note:"Riesgo: disminución de rentabilidad."},
   {img:"slide19.jpg", q:"Ingresos fijos bajos y egresos variables altos — Riesgo: ¿___?", opts:["Rentabilidad","Quiebra","Pérdidas"], a:"Quiebra"},
-  {img:"slide20.jpg", q:"¿Qué tipo de negocio es?", opts:["Servicio tradicional","Servicio digital","Producción de producto","Comercialización de producto"], a:"Servicio digital", note:"Costo de producción bajo (hosting, RH de soporte); gastos de venta altos (canales de venta y cobro); margen operativo grande."},
-  {img:"slide21.jpg", q:"¿Qué tipo de negocio es?", opts:["Servicio tradicional","Servicio digital","Producción de producto","Comercialización de producto"], a:"Servicio tradicional", note:"Costo de producción: principalmente mano de obra, seguido de indirectos (renta, energía)."},
-  {img:"slide22.jpg", q:"¿Qué tipo de negocio es?", opts:["Producción de producto","Comercialización de producto","Servicio tradicional","Servicio tecnológico"], a:"Producción de producto", note:"Costo de producción grande: materia prima, recursos humanos e indirectos según el producto."},
-  {img:"slide23.jpg", q:"¿Qué tipo de negocio es?", opts:["Comercialización de productos","Producción de productos","Servicios tradicionales","Servicios digitales"], a:"Comercialización de productos", note:"Costo de producción muy grande: adquisición de mercancía, bodegas y supervisores de almacén; margen operativo pequeño."}
+  {img:"slide20.jpg", q:"¿Qué tipo de negocio es? Costo de producción: principalmente indirectos (hosting), seguido de RH de soporte. Gastos de venta: principalmente canales de venta, seguido de canales de cobro.", opts:["Servicio tradicional","Servicio digital","Producción de producto","Comercialización de producto"], a:"Servicio digital", note:"Costo de producción bajo (hosting, RH de soporte); gastos de venta altos (canales de venta y cobro); margen operativo grande."},
+  {img:"slide21.jpg", q:"¿Qué tipo de negocio es? Costo de producción: principalmente mano de obra, seguido de indirectos (renta, energía, etc). Gastos de venta: principalmente canales de venta, seguido de canales de cobro.", opts:["Servicio tradicional","Servicio digital","Producción de producto","Comercialización de producto"], a:"Servicio tradicional", note:"Costo de producción: principalmente mano de obra, seguido de indirectos (renta, energía)."},
+  {img:"slide22.jpg", q:"¿Qué tipo de negocio es? Costo de producción: dependiendo del producto varía la proporción de materia prima, recursos humanos e indirectos. Gastos de venta: varía proporción en canales de venta, cobro y distribución.", opts:["Producción de producto","Comercialización de producto","Servicio tradicional","Servicio tecnológico"], a:"Producción de producto", note:"Costo de producción grande: materia prima, recursos humanos e indirectos según el producto."},
+  {img:"slide23.jpg", q:"¿Qué tipo de negocio es? Costo de producción: principalmente adquisición de mercancía, seguido de indirectos de bodegas y supervisores de almacén. Gastos de venta: varía proporción en canales de venta, cobro y distribución.", opts:["Comercialización de productos","Producción de productos","Servicios tradicionales","Servicios digitales"], a:"Comercialización de productos", note:"Costo de producción muy grande: adquisición de mercancía, bodegas y supervisores de almacén; margen operativo pequeño."}
 ];
 const IMG = f => "img/" + f;
 const $ = s => document.querySelector(s);
@@ -204,8 +204,8 @@ function renderCard(){
 }
 const flip = () => cardEl.classList.toggle("flipped");
 cardEl.onclick = flip;
-$("#c-prev").onclick = () => { if (pos > 0) { pos--; renderCard(); } };
-$("#c-next").onclick = () => { if (pos < order.length - 1) { pos++; renderCard(); } };
+$("#c-prev").onclick = () => { if (pos > 0) { pos--; renderCard(); } cardEl.focus({ preventScroll: true }); };
+$("#c-next").onclick = () => { if (pos < order.length - 1) { pos++; renderCard(); } cardEl.focus({ preventScroll: true }); };
 $("#c-shuffle").onclick = e => {
   const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
   e.currentTarget.setAttribute("aria-pressed", on);
@@ -217,9 +217,10 @@ $("#c-answerfirst").onclick = e => {
 };
 document.addEventListener("keydown", e => {
   if (!$("#p-cards").classList.contains("on") || e.target.closest("input,textarea")) return;
+  const onButton = e.target.closest("button") && e.target !== cardEl;
   if (e.key === "ArrowRight") $("#c-next").click();
   else if (e.key === "ArrowLeft") $("#c-prev").click();
-  else if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); flip(); }
+  else if (e.key === "ArrowUp" || e.key === "ArrowDown" || ((e.key === " " || e.key === "Enter") && !onButton)) { e.preventDefault(); flip(); }
 });
 
 /* ---------- learn (adaptive multiple choice) ---------- */
