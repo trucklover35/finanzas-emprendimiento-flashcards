@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanzas de emprendimiento · Tarjetas</title>
+<meta name="description" content="Tarjetas de estudio con gráficas: márgenes, curva J, ingresos vs egresos y tipos de negocio.">
+<style>
+:root{
+  --bg:#f4f5fb; --surface:#ffffff; --surface-2:#eef0f8; --text:#1d2033; --muted:#5d6380;
+  --line:#dfe2ef; --accent:#4255ff; --accent-ink:#ffffff; --good:#1a9e5c; --good-bg:#e3f6ec;
+  --bad:#d6334a; --bad-bg:#fde8eb; --shadow:0 6px 24px rgba(30,35,80,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0f1226; --surface:#1b1f3b; --surface-2:#262b4d; --text:#eef0ff; --muted:#a3a8c9;
+    --line:#2f355c; --accent:#7b8cff; --accent-ink:#0f1226; --good:#4bd48c; --good-bg:#16352a;
+    --bad:#ff7a8c; --bad-bg:#3a1d27; --shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:20px 16px 60px}
+header h1{font-size:clamp(1.3rem,3.5vw,1.9rem);margin:4px 0 2px;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);font-size:.95rem}
+nav.modes{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 20px}
+nav.modes button{border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:600}
+nav.modes button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.panel{display:none}.panel.on{display:block}
+
+/* Flashcards */
+.stage{perspective:1600px}
+.card{position:relative;width:100%;min-height:440px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.7,.3,1)}
+.card.flipped{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;overflow:auto}
+.face.back{transform:rotateY(180deg)}
+.face img{max-width:100%;max-height:270px;border-radius:10px;background:#fff;object-fit:contain}
+.face .q{font-size:1.08rem;max-width:720px}
+.face .ans{font-size:clamp(1.5rem,4.5vw,2.3rem);font-weight:700;color:var(--accent)}
+.face .note{color:var(--muted);font-size:.9rem;max-width:620px}
+.tag{position:absolute;top:12px;left:16px;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hint{position:absolute;bottom:10px;right:16px;font-size:.78rem;color:var(--muted)}
+.controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:18px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 16px;cursor:pointer;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.round{width:48px;height:48px;border-radius:50%;padding:0;font-size:1.3rem}
+.count{min-width:70px;text-align:center;font-weight:700}
+.bar{height:6px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 0}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.sub{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.9rem;color:var(--muted)}
+.chip[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+
+/* Learn / Test */
+.qcard{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:22px}
+.qcard img{display:block;max-width:100%;max-height:300px;margin:0 auto 14px;border-radius:10px;background:#fff}
+.qcard .q{font-size:1.05rem;margin:0 0 14px;text-align:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.opt{border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;text-align:left;cursor:pointer;font-weight:500}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.good{border-color:var(--good);background:var(--good-bg)}
+.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.opt.pick{border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.feedback{margin-top:14px;min-height:1.5em;font-weight:600;text-align:center}
+.feedback.good{color:var(--good)}.feedback.bad{color:var(--bad)}
+.stats{display:flex;gap:16px;justify-content:center;color:var(--muted);font-size:.92rem;margin-bottom:12px;flex-wrap:wrap}
+.stats b{color:var(--text)}
+.done{text-align:center;padding:30px 10px}
+.done .big{font-size:3rem;font-weight:800;color:var(--accent)}
+.testq{margin-bottom:18px}
+.testq .num{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+
+/* List */
+.list{display:grid;gap:12px}
+.row{background:var(--surface);border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:16px;align-items:center;box-shadow:var(--shadow)}
+.row img{width:100%;border-radius:8px;background:#fff;cursor:zoom-in}
+.row .q{margin:0 0 6px}
+.row .a{font-weight:700;color:var(--accent)}
+.row .note{color:var(--muted);font-size:.88rem;margin-top:4px}
+@media (max-width:620px){.row{grid-template-columns:1fr}.card{min-height:480px}}
+
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;padding:16px;z-index:10;cursor:zoom-out}
+.lightbox.on{display:flex}
+.lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:10px}
+footer{margin-top:40px;color:var(--muted);font-size:.85rem;text-align:center}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.8rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Finanzas de emprendimiento · Interpretación teórica</h1>
+    <p><span id="total"></span> tarjetas con gráficas · márgenes, curva J, ingresos vs egresos y tipos de negocio</p>
+  </header>
+
+  <nav class="modes" aria-label="Modo de estudio">
+    <button data-mode="cards" aria-pressed="true">Tarjetas</button>
+    <button data-mode="learn" aria-pressed="false">Aprender</button>
+    <button data-mode="test" aria-pressed="false">Prueba</button>
+    <button data-mode="list" aria-pressed="false">Todas las tarjetas</button>
+  </nav>
+
+  <!-- FLASHCARDS -->
+  <section class="panel on" id="p-cards">
+    <div class="stage">
+      <div class="card" id="card" tabindex="0" role="button" aria-label="Voltear tarjeta">
+        <div class="face front"><span class="tag">Pregunta</span><img id="f-img" alt=""><div class="q" id="f-q"></div><span class="hint">clic o <kbd>espacio</kbd> para voltear</span></div>
+        <div class="face back"><span class="tag">Respuesta</span><div class="ans" id="b-a"></div><div class="note" id="b-n"></div><img id="b-img" alt="" style="max-height:170px;opacity:.9"></div>
+      </div>
+    </div>
+    <div class="bar"><i id="c-bar"></i></div>
+    <div class="controls">
+      <button class="btn round" id="c-prev" aria-label="Anterior">←</button>
+      <span class="count" id="c-count"></span>
+      <button class="btn round" id="c-next" aria-label="Siguiente">→</button>
+    </div>
+    <div class="sub">
+      <button class="chip" id="c-shuffle" aria-pressed="false">Mezclar</button>
+      <button class="chip" id="c-answerfirst" aria-pressed="false">Mostrar respuesta primero</button>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:.85rem;margin-top:14px"><kbd>←</kbd> <kbd>→</kbd> para moverte · <kbd>espacio</kbd> para voltear</p>
+  </section>
+
+  <!-- LEARN -->
+  <section class="panel" id="p-learn">
+    <div class="stats"><span>Dominadas: <b id="l-mastered">0</b>/<b id="l-total"></b></span><span>Aciertos: <b id="l-right">0</b></span><span>Errores: <b id="l-wrong">0</b></span></div>
+    <div class="bar" style="margin-bottom:16px"><i id="l-bar"></i></div>
+    <div id="l-body"></div>
+  </section>
+
+  <!-- TEST -->
+  <section class="panel" id="p-test"><div id="t-body"></div></section>
+
+  <!-- LIST -->
+  <section class="panel" id="p-list"><div class="list" id="list"></div></section>
+
+  <footer>Basado en el Mentimeter de clase “Finanzas de emprendimiento – Interpretación teórica” (2026-2).</footer>
+</div>
+<div class="lightbox" id="lb"><img alt=""></div>
+
+<script>
+const CARDS = [
+  {img:"slide02.jpg", q:"Precio − costo de producción (mano de obra, materia prima e indirectos) = Utilidad / Margen ¿___?", opts:["Bruta","Neta","Operativa","Fija"], a:"Bruta", note:"Ejemplo: precio $1,000 − costo de producción $300 (30%) = utilidad bruta $700 (70%)."},
+  {img:"slide03.jpg", q:"El margen que queda después de restar costo de producción, gastos de admón y gastos de venta es el margen ¿___?", opts:["Bruto","Neto","Operativo","Variable"], a:"Operativo", note:"Ejemplo: $2,000 − $600 − $200 − $300 = $900 de margen operativo."},
+  {img:"slide03.jpg", q:"Precio − costo de producción − gastos de admón − gastos de venta − intereses y otros − impuestos = margen ¿___?", opts:["Bruto","Neto","Operativo","Variable"], a:"Neto", note:"Ejemplo: $2,000 − $600 − $200 − $300 − $50 − $100 = $750 de utilidad neta.", extra:true},
+  {img:"slide04.jpg", q:"Punto de equilibrio ¿___? — ingresos igual a egresos", opts:["Instable","Estable","Equilibrado","Acelerado"], a:"Estable"},
+  {img:"slide05.jpg", q:"Margen operativo negativo: ¿___? mayores a margen bruto", opts:["Egresos","Costos","Gastos"], a:"Gastos"},
+  {img:"slide06.jpg", q:"Margen ¿___? negativo — costos mayores a precio de venta", opts:["Bruto","Neto","Operativo","Variable"], a:"Bruto"},
+  {img:"slide07.jpg", q:"Punto de recuperación ¿___?", opts:["Acelerado","Moderado"], a:"Acelerado", note:"La presentación no marcaba respuesta; se deduce de la secuencia acelerado → moderado → retardado (la curva cae poco y cruza el eje rápido)."},
+  {img:"slide08.jpg", q:"Punto de ¿___? moderado", opts:["Recuperación","Equilibrio","Inversión","Reinversión"], a:"Recuperación"},
+  {img:"slide09.jpg", q:"Punto de ¿___? retardado", opts:["Recuperación","Equilibrio","Inversión","Reinversión"], a:"Recuperación"},
+  {img:"slide10.jpg", q:"2da ronda de ¿___? — egresos mayores a ingresos por 2da ocasión", opts:["Flujos negativos","Inversión","Reinversión","Márgenes positivos"], a:"Flujos negativos"},
+  {img:"slide11.jpg", q:"2da inversión ¿___? a punto de recuperación — márgenes acumulados menores a inversión inicial", opts:["Post","Previo"], a:"Previo"},
+  {img:"slide12.jpg", q:"2da inversión post a punto de ¿___? — márgenes acumulados mayores a inversión inicial", opts:["Recuperación","Equilibrio","Reinversión","Inversión"], a:"Recuperación"},
+  {img:"slide13.jpg", q:"¿Qué representan ambas gráficas? (Curva J = Ingresos vs egresos; ingresos iguales a egresos)", opts:["Punto de equilibrio","Punto de recuperación"], a:"Punto de equilibrio"},
+  {img:"slide14.jpg", q:"Ingresos y egresos variables — Ingresos: cambian con ¿___? / Egresos: cambian con ¿___?", opts:["Ventas, Ventas","Ventas, Costos","Costos, Ventas","Costos, Costos"], a:"Ventas, Ventas", note:"Riesgo: disminuye la rentabilidad."},
+  {img:"slide15.jpg", q:"Ingresos variables y egresos fijos — Egresos: ¿___? aún sin ventas", opts:["Variantes","Constantes","Suficientes","Deficientes"], a:"Constantes", note:"Riesgo: pérdidas en meses de baja demanda."},
+  {img:"slide16.jpg", q:"Ingresos fijos y egresos variables — Riesgo: ¿___? en meses de exceso de costos y/o gastos", opts:["Ganancias","Margen bruto negativo","Pérdidas","Margen bruto positivo"], a:"Pérdidas"},
+  {img:"slide17.jpg", q:"Ingresos ¿___? bajos y egresos fijos altos", opts:["Fijos","Variables","Suficientes","Insuficientes"], a:"Variables", note:"Riesgo: pérdidas y falta de flujo en meses bajos."},
+  {img:"slide18.jpg", q:"Ingresos variables altos y egresos fijos ¿___?", opts:["Altos","Suficientes","Insuficientes","Bajos"], a:"Bajos", note:"Riesgo: disminución de rentabilidad."},
+  {img:"slide19.jpg", q:"Ingresos fijos bajos y egresos variables altos — Riesgo: ¿___?", opts:["Rentabilidad","Quiebra","Pérdidas"], a:"Quiebra"},
+  {img:"slide20.jpg", q:"¿Qué tipo de negocio es?", opts:["Servicio tradicional","Servicio digital","Producción de producto","Comercialización de producto"], a:"Servicio digital", note:"Costo de producción bajo (hosting, RH de soporte); gastos de venta altos (canales de venta y cobro); margen operativo grande."},
+  {img:"slide21.jpg", q:"¿Qué tipo de negocio es?", opts:["Servicio tradicional","Servicio digital","Producción de producto","Comercialización de producto"], a:"Servicio tradicional", note:"Costo de producción: principalmente mano de obra, seguido de indirectos (renta, energía)."},
+  {img:"slide22.jpg", q:"¿Qué tipo de negocio es?", opts:["Producción de producto","Comercialización de producto","Servicio tradicional","Servicio tecnológico"], a:"Producción de producto", note:"Costo de producción grande: materia prima, recursos humanos e indirectos según el producto."},
+  {img:"slide23.jpg", q:"¿Qué tipo de negocio es?", opts:["Comercialización de productos","Producción de productos","Servicios tradicionales","Servicios digitales"], a:"Comercialización de productos", note:"Costo de producción muy grande: adquisición de mercancía, bodegas y supervisores de almacén; margen operativo pequeño."}
+];
+const IMG = f => "img/" + f;
+const $ = s => document.querySelector(s);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = { get(k, d){ try { const v = localStorage.getItem("fe-" + k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v){ try { localStorage.setItem("fe-" + k, JSON.stringify(v)); } catch {} } };
+$("#total").textContent = CARDS.length;
+
+/* ---------- modes ---------- */
+const modes = document.querySelectorAll("nav.modes button");
+function setMode(m){
+  modes.forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === m));
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("on", p.id === "p-" + m));
+  store.set("mode", m);
+  if (m === "learn" && !learn.queue) startLearn();
+  if (m === "test" && !test.started) renderTestStart();
+}
+modes.forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+/* ---------- flashcards ---------- */
+let order = CARDS.map((_, i) => i), pos = 0, answerFirst = false;
+const cardEl = $("#card");
+function renderCard(){
+  const c = CARDS[order[pos]];
+  cardEl.classList.remove("flipped");
+  const front = answerFirst ? "back" : "front";
+  // question face
+  $("#f-img").src = IMG(c.img); $("#f-q").textContent = c.q;
+  $("#b-a").textContent = c.a; $("#b-n").textContent = c.note || "";
+  $("#b-img").src = IMG(c.img);
+  if (answerFirst) cardEl.classList.add("flipped");
+  $("#c-count").textContent = (pos + 1) + " / " + order.length;
+  $("#c-bar").style.width = ((pos + 1) / order.length * 100) + "%";
+  $("#c-prev").disabled = pos === 0; $("#c-next").disabled = pos === order.length - 1;
+  store.set("pos", pos);
+}
+const flip = () => cardEl.classList.toggle("flipped");
+cardEl.onclick = flip;
+$("#c-prev").onclick = () => { if (pos > 0) { pos--; renderCard(); } };
+$("#c-next").onclick = () => { if (pos < order.length - 1) { pos++; renderCard(); } };
+$("#c-shuffle").onclick = e => {
+  const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", on);
+  order = on ? shuffle(CARDS.map((_, i) => i)) : CARDS.map((_, i) => i); pos = 0; renderCard();
+};
+$("#c-answerfirst").onclick = e => {
+  answerFirst = e.currentTarget.getAttribute("aria-pressed") !== "true";
+  e.currentTarget.setAttribute("aria-pressed", answerFirst); renderCard();
+};
+document.addEventListener("keydown", e => {
+  if (!$("#p-cards").classList.contains("on") || e.target.closest("input,textarea")) return;
+  if (e.key === "ArrowRight") $("#c-next").click();
+  else if (e.key === "ArrowLeft") $("#c-prev").click();
+  else if (e.key === " " || e.key === "Enter" || e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); flip(); }
+});
+
+/* ---------- learn (adaptive multiple choice) ---------- */
+const learn = { queue: null, streak: {}, right: 0, wrong: 0 };
+function startLearn(){
+  learn.queue = shuffle(CARDS.map((_, i) => i)); learn.streak = {}; learn.right = 0; learn.wrong = 0;
+  $("#l-total").textContent = CARDS.length; renderLearn();
+}
+function mastered(){ return Object.values(learn.streak).filter(v => v >= 1).length; }
+function renderLearn(){
+  $("#l-mastered").textContent = mastered(); $("#l-right").textContent = learn.right; $("#l-wrong").textContent = learn.wrong;
+  $("#l-bar").style.width = (mastered() / CARDS.length * 100) + "%";
+  const body = $("#l-body");
+  if (!learn.queue.length){
+    body.innerHTML = `<div class="qcard done"><div class="big">¡Listo!</div><p>Dominaste las ${CARDS.length} tarjetas con ${learn.wrong} error(es).</p><button class="btn primary" id="l-again">Repetir</button></div>`;
+    $("#l-again").onclick = startLearn; return;
+  }
+  const i = learn.queue[0], c = CARDS[i];
+  body.innerHTML = `<div class="qcard"><img src="${IMG(c.img)}" alt="" data-zoom><p class="q"></p><div class="opts"></div><div class="feedback"></div><div style="text-align:center;margin-top:12px"><button class="btn primary" id="l-next" hidden>Continuar →</button></div></div>`;
+  body.querySelector(".q").textContent = c.q;
+  const opts = body.querySelector(".opts"), fb = body.querySelector(".feedback");
+  shuffle(c.opts).forEach((o, k) => {
+    const b = document.createElement("button"); b.className = "opt"; b.textContent = (k + 1) + ". " + o; b.dataset.v = o;
+    b.onclick = () => {
+      const ok = o === c.a;
+      opts.querySelectorAll(".opt").forEach(x => { x.disabled = true; if (x.dataset.v === c.a) x.classList.add("good"); });
+      if (!ok) b.classList.add("bad");
+      learn.queue.shift();
+      if (ok){ learn.right++; learn.streak[i] = (learn.streak[i] || 0) + 1; fb.className = "feedback good"; fb.textContent = "¡Correcto!" + (c.note ? " " + c.note : ""); }
+      else { learn.wrong++; learn.streak[i] = 0; const at = Math.min(learn.queue.length, 3); learn.queue.splice(at, 0, i); fb.className = "feedback bad"; fb.textContent = "Respuesta: " + c.a + (c.note ? " — " + c.note : ""); }
+      const nx = $("#l-next"); nx.hidden = false; nx.focus(); nx.onclick = renderLearn;
+      $("#l-mastered").textContent = mastered(); $("#l-bar").style.width = (mastered() / CARDS.length * 100) + "%";
+      $("#l-right").textContent = learn.right; $("#l-wrong").textContent = learn.wrong;
+    };
+    opts.appendChild(b);
+  });
+}
+document.addEventListener("keydown", e => {
+  if (!$("#p-learn").classList.contains("on")) return;
+  const n = parseInt(e.key, 10); const bs = document.querySelectorAll("#l-body .opt:not(:disabled)");
+  if (n >= 1 && n <= bs.length) bs[n - 1].click();
+  else if (e.key === "Enter" && !$("#l-next")?.hidden) { e.preventDefault(); $("#l-next").click(); }
+});
+
+/* ---------- test ---------- */
+const test = { started: false };
+function renderTestStart(){
+  $("#t-body").innerHTML = `<div class="qcard done"><p style="font-size:1.1rem">Prueba de opción múltiple con todas las tarjetas en orden aleatorio.</p><button class="btn primary" id="t-go">Empezar prueba</button></div>`;
+  $("#t-go").onclick = startTest;
+}
+function startTest(){
+  test.started = true; test.order = shuffle(CARDS.map((_, i) => i)); test.picks = {};
+  const body = $("#t-body"); body.innerHTML = "";
+  test.order.forEach((i, n) => {
+    const c = CARDS[i], d = document.createElement("div"); d.className = "qcard testq";
+    d.innerHTML = `<div class="num">Pregunta ${n + 1} de ${test.order.length}</div><img src="${IMG(c.img)}" alt="" data-zoom><p class="q"></p><div class="opts"></div><div class="feedback"></div>`;
+    d.querySelector(".q").textContent = c.q;
+    const opts = d.querySelector(".opts");
+    shuffle(c.opts).forEach(o => {
+      const b = document.createElement("button"); b.className = "opt"; b.textContent = o; b.dataset.v = o;
+      b.onclick = () => { opts.querySelectorAll(".opt").forEach(x => x.classList.remove("pick")); b.classList.add("pick"); test.picks[i] = o; };
+      opts.appendChild(b);
+    });
+    body.appendChild(d);
+  });
+  const end = document.createElement("div"); end.style.textAlign = "center";
+  end.innerHTML = `<button class="btn primary" id="t-submit">Enviar respuestas</button>`; body.appendChild(end);
+  $("#t-submit").onclick = gradeTest; window.scrollTo({ top: 0 });
+}
+function gradeTest(){
+  let score = 0;
+  document.querySelectorAll("#t-body .testq").forEach((d, n) => {
+    const i = test.order[n], c = CARDS[i], pick = test.picks[i], ok = pick === c.a; if (ok) score++;
+    d.querySelectorAll(".opt").forEach(x => { x.disabled = true; if (x.dataset.v === c.a) x.classList.add("good"); else if (x.dataset.v === pick) x.classList.add("bad"); });
+    const fb = d.querySelector(".feedback"); fb.className = "feedback " + (ok ? "good" : "bad");
+    fb.textContent = ok ? "Correcto" : (pick ? "Incorrecto — " : "Sin responder — ") + "respuesta: " + c.a;
+  });
+  const pct = Math.round(score / CARDS.length * 100);
+  const head = document.createElement("div"); head.className = "qcard done"; head.style.marginBottom = "18px";
+  head.innerHTML = `<div class="big">${pct}%</div><p>${score} de ${CARDS.length} correctas</p><button class="btn primary" id="t-again">Nueva prueba</button>`;
+  $("#t-body").prepend(head); $("#t-submit").remove(); $("#t-again").onclick = startTest; window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- list ---------- */
+const list = $("#list");
+CARDS.forEach(c => {
+  const r = document.createElement("div"); r.className = "row";
+  r.innerHTML = `<img src="${IMG(c.img)}" alt="" loading="lazy" data-zoom><div><p class="q"></p><div class="a"></div><div class="note"></div></div>`;
+  r.querySelector(".q").textContent = c.q; r.querySelector(".a").textContent = c.a; r.querySelector(".note").textContent = c.note || "";
+  list.appendChild(r);
+});
+
+/* ---------- lightbox ---------- */
+const lb = $("#lb");
+document.addEventListener("click", e => { const im = e.target.closest("img[data-zoom]"); if (im){ lb.querySelector("img").src = im.src; lb.classList.add("on"); } });
+lb.onclick = () => lb.classList.remove("on");
+document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("on"); });
+
+/* ---------- init ---------- */
+pos = Math.min(store.get("pos", 0), CARDS.length - 1); renderCard();
+setMode(store.get("mode", "cards"));
+</script>
+</body>
+</html>
